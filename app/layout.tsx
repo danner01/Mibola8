@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { Shell } from '@/components/Shell';
-import { RegisterSW } from '@/components/RegisterSW';
+import { AppRoot } from '@/components/AppRoot';
 import { ToastProvider } from '@/components/Toast';
-import { StoreProvider } from '@/lib/store';
+import { AuthProvider } from '@/lib/auth';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -44,12 +43,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es">
       <body>
-        <StoreProvider>
-          <ToastProvider>
-            <Shell>{children}</Shell>
-            <RegisterSW />
-          </ToastProvider>
-        </StoreProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoot>{children}</AppRoot>
+          </AuthProvider>
+        </ToastProvider>
       </body>
     </html>
   );

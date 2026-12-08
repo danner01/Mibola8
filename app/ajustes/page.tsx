@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRightIcon,
+  CloudIcon,
   DownloadIcon,
+  FingerprintIcon,
   InfoIcon,
+  LogOutIcon,
   RefreshIcon,
   SlidersIcon,
   SparklesIcon,
@@ -13,18 +16,68 @@ import {
 } from '@/components/Icons';
 import { useToast } from '@/components/Toast';
 import { PageSkeleton, SectionHead, Segmented, Stepper } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import {
+  biometricAvailable,
+  biometricEnabled,
+  clearUnlocked,
+  disableBiometric,
+  enableBiometric,
+  markUnlocked,
+} from '@/lib/biometrics';
 import { useStore } from '@/lib/store';
+import { cloudEnabled } from '@/lib/supabase';
 import { DEFAULT_SETTINGS, type MatchMode } from '@/lib/types';
 import { downloadJson, readFileAsText } from '@/lib/utils';
 
 export default function SettingsPage() {
-  const { db, ready, updateSettings, loadDemo, importDb } = useStore();
+  const { db, ready, syncStatus, syncError, syncNow, updateSettings, loadDemo, importDb } =
+    useStore();
+  const { enabled: authEnabled, user, signOut } = useAuth();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const [bioEnabled, setBioEnabled] = useState(false);
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioError, setBioError] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    setBioEnabled(biometricEnabled(user.id));
+    void biometricAvailable().then(setBioSupported);
+  }, [user]);
 
   if (!ready) return <PageSkeleton />;
 
   const settings = db.settings;
+
+  const toggleBio = async (next: boolean) => {
+    if (!user) return;
+    setBioError('');
+    setBioBusy(true);
+    if (next) {
+      const result = await enableBiometric(user.id, user.email ?? undefined);
+      if (result.ok) {
+        setBioEnabled(true);
+        markUnlocked(user.id);
+        toast.push('Desbloqueo con huella activado.');
+      } else {
+        setBioError(result.reason ?? 'No se pudo activar la huella.');
+      }
+    } else {
+      disableBiometric(user.id);
+      setBioEnabled(false);
+      toast.push('Desbloqueo con huella desactivado.', 'info');
+    }
+    setBioBusy(false);
+  };
+
+  const handleSignOut = async () => {
+    if (user) clearUnlocked(user.id);
+    await signOut();
+  };
+
 
   const exportData = () => {
     downloadJson(`mibola8-${new Date().toISOString().slice(0, 10)}.json`, db);
@@ -50,6 +103,19 @@ export default function SettingsPage() {
     toast.push('Ajustes restablecidos.', 'info');
   };
 
+  const syncLabel: Record<typeof syncStatus, string> = {
+    off: 'Solo local',
+    syncing: 'Sincronizando…',
+    synced: 'Sincronizado',
+    error: 'Error de sync',
+  };
+  const syncTone: Record<typeof syncStatus, string> = {
+    off: 'chip--muted',
+    syncing: 'chip--gold',
+    synced: 'chip--accent',
+    error: 'chip--danger',
+  };
+
   return (
     <div className="stack-lg">
       <header className="page-head">
@@ -63,6 +129,59 @@ export default function SettingsPage() {
           </p>
         </div>
       </header>
+
+      {authEnabled && user ? (
+        <section className="card card--pad settings">
+          <SectionHead
+            title="Cuenta y seguridad"
+            subtitle="Sesión iniciada y desbloqueo del dispositivo"
+          />
+
+          <div className="setting-row">
+            <div className="setting-row__text">
+              <span className="setting-row__title">Sesión</span>
+              <span className="setting-row__desc">{user.email}</span>
+            </div>
+            <div className="setting-row__control">
+              <button type="button" className="btn btn--danger" onClick={handleSignOut}>
+                <LogOutIcon size={17} /> Cerrar sesión
+              </button>
+            </div>
+          </div>
+
+          <div className="setting-row">
+            <div className="setting-row__text">
+              <span className="setting-row__title inline-icon">
+                <FingerprintIcon size={18} /> Huella o Face ID
+              </span>
+              <span className="setting-row__desc">
+                Pedir desbloqueo biométrico al abrir la app en este dispositivo. La huella
+                nunca sale del teléfono.
+              </span>
+            </div>
+            <div className="setting-row__control">
+              {bioSupported ? (
+                <label className="toggle" aria-label="Desbloquear con huella">
+                  <input
+                    type="checkbox"
+                    checked={bioEnabled}
+                    disabled={bioBusy}
+                    onChange={(e) => void toggleBio(e.target.checked)}
+                  />
+                  <span className="toggle__slider" />
+                </label>
+              ) : (
+                <span className="chip chip--muted">No disponible</span>
+              )}
+            </div>
+          </div>
+          {bioError ? (
+            <p className="muted-note">
+              <InfoIcon size={14} /> {bioError}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="card card--pad settings">
         <SectionHead
@@ -133,6 +252,60 @@ export default function SettingsPage() {
             <RefreshIcon size={17} /> Valores por defecto
           </button>
         </div>
+      </section>
+
+      <section className="card card--pad settings">
+        <SectionHead
+          title={
+            <span className="inline-icon">
+              <CloudIcon size={18} /> Nube (Supabase)
+            </span>
+          }
+          subtitle={
+            cloudEnabled
+              ? 'Tus datos se sincronizan entre dispositivos'
+              : 'Sin configurar: todo queda en este dispositivo'
+          }
+        />
+        {cloudEnabled ? (
+          <>
+            <div className="setting-row">
+              <div className="setting-row__text">
+                <span className="setting-row__title">Estado</span>
+                <span className="setting-row__desc">
+                  Los cambios se suben solos tras unos segundos. Si abrís la app en otro
+                  dispositivo con la misma liga, se mantiene todo al día.
+                </span>
+              </div>
+              <div className="setting-row__control">
+                <span className={`chip ${syncTone[syncStatus]}`}>{syncLabel[syncStatus]}</span>
+                <button
+                  type="button"
+                  className="btn btn--soft btn--sm"
+                  onClick={() => {
+                    syncNow();
+                    toast.push('Sincronizando con la nube…', 'info');
+                  }}
+                >
+                  <RefreshIcon size={15} /> Sincronizar ahora
+                </button>
+              </div>
+            </div>
+            {syncError ? (
+              <p className="muted-note">
+                <InfoIcon size={14} /> {syncError}
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <p className="muted-note">
+            <InfoIcon size={14} /> Para activar el login y la nube, creá un proyecto en Supabase,
+            ejecutá <code>supabase/schema.sql</code> en el SQL Editor y definí{' '}
+            <code>NEXT_PUBLIC_SUPABASE_URL</code> y{' '}
+            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> en <code>.env.local</code> o en Vercel.
+            Sin esas variables la app funciona 100% local.
+          </p>
+        )}
       </section>
 
       <section className="card card--pad settings">

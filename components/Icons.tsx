@@ -378,3 +378,37 @@ export function SwordsIcon(p: IconProps) {
     </svg>
   );
 }
+
+export function CloudIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M7 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 8.5a3.5 3.5 0 0 1 1 6.86" />
+      <path d="M7 18h10" />
+    </svg>
+  );
+}
+
+export function FingerprintIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M12 11a3 3 0 0 1 3 3c0 2.2-.7 4.2-1.6 5.6" />
+      <path d="M8.2 19.3A10 10 0 0 0 9 15a3 3 0 0 1 .8-2" />
+      <path d="M5.5 16.6A11 11 0 0 0 6 14a6 6 0 0 1 9.5-4.9" />
+      <path d="M12 5a9 9 0 0 0-8.7 6.8" />
+      <path d="M15.5 8.4A6 6 0 0 1 18 14c0 1.4-.2 2.7-.6 3.9" />
+      <path d="M12 8.5A4.5 4.5 0 0 1 16.5 13c0 2.4-.6 4.6-1.6 6.3" />
+    </svg>
+  );
+}
+
+export function LogOutIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+    </svg>
+  );
+}
+
+

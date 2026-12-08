@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -27,7 +28,12 @@ import {
   createTournament,
 } from './tournament';
 import { buildDemoDb } from './demo';
+import { supabase } from './supabase';
 import { uid } from './utils';
+
+const UPDATED_KEY = `${STORAGE_KEY}:updated`;
+
+export type SyncStatus = 'off' | 'syncing' | 'synced' | 'error';
 
 export interface MutationResult {
   ok: boolean;
@@ -48,6 +54,9 @@ interface PlayerInput {
 interface StoreContextValue {
   db: Db;
   ready: boolean;
+  syncStatus: SyncStatus;
+  syncError: string;
+  syncNow: () => void;
   addPlayer: (input: PlayerInput) => Player;
   updatePlayer: (id: string, patch: Partial<PlayerInput>) => void;
   deletePlayer: (id: string) => MutationResult;
@@ -130,33 +139,56 @@ function buildTournamentMatch(
   };
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({
+  children,
+  userId,
+}: {
+  children: ReactNode;
+  userId?: string;
+}) {
+  const storageKey = userId ? `${STORAGE_KEY}:${userId}` : STORAGE_KEY;
+  const updatedKey = userId ? `${UPDATED_KEY}:${userId}` : UPDATED_KEY;
+  const cloudOn = Boolean(supabase && userId);
+
   const [db, setDb] = useState<Db>(() => emptyDb());
   const [ready, setReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(cloudOn ? 'syncing' : 'off');
+  const [syncError, setSyncError] = useState('');
+
+  const dbRef = useRef(db);
+  const lastSyncedRef = useRef(0);
+  const bootstrappedRef = useRef(false);
+  const cloudReadyRef = useRef(false);
+  const skipPushRef = useRef(false);
+
+  useEffect(() => {
+    dbRef.current = db;
+  }, [db]);
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw =
+        window.localStorage.getItem(storageKey) ?? window.localStorage.getItem(STORAGE_KEY);
       if (raw) setDb(normalizeDb(JSON.parse(raw)));
     } catch {
       // datos corruptos: seguimos con una base vacía
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!ready) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      window.localStorage.setItem(storageKey, JSON.stringify(db));
     } catch {
       // almacenamiento lleno o no disponible
     }
-  }, [db, ready]);
+  }, [db, ready, storageKey]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      if (event.key !== storageKey || !event.newValue) return;
       try {
         setDb(normalizeDb(JSON.parse(event.newValue)));
       } catch {
@@ -165,7 +197,142 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [storageKey]);
+
+  const pushCloud = useCallback(
+    async (data: Db) => {
+      if (!supabase || !userId) return;
+      const now = Date.now();
+      try {
+        window.localStorage.setItem(updatedKey, String(now));
+      } catch {
+        // almacenamiento no disponible
+      }
+      setSyncStatus('syncing');
+      const { error } = await supabase
+        .from('league_state')
+        .upsert(
+          { user_id: userId, data, updated_at: new Date(now).toISOString() },
+          { onConflict: 'user_id' },
+        );
+      if (error) {
+        setSyncError(error.message);
+        setSyncStatus('error');
+        return;
+      }
+      lastSyncedRef.current = now;
+      setSyncError('');
+      setSyncStatus('synced');
+    },
+    [updatedKey, userId],
+  );
+
+  useEffect(() => {
+    if (!ready || !supabase || !userId || bootstrappedRef.current) return;
+    bootstrappedRef.current = true;
+    let cancelled = false;
+
+    void (async () => {
+      setSyncStatus('syncing');
+      const { data, error } = await supabase
+        .from('league_state')
+        .select('data, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (cancelled) return;
+
+      if (error) {
+        setSyncError(error.message);
+        setSyncStatus('error');
+        cloudReadyRef.current = true;
+        return;
+      }
+
+      const row = data as { data?: unknown; updated_at?: string } | null;
+      let localUpdated = 0;
+      try {
+        localUpdated = Number(window.localStorage.getItem(updatedKey) ?? 0);
+      } catch {
+        localUpdated = 0;
+      }
+      const remoteUpdated = row?.updated_at ? Date.parse(row.updated_at) : 0;
+
+      if (row?.data && remoteUpdated >= localUpdated) {
+        lastSyncedRef.current = remoteUpdated;
+        try {
+          window.localStorage.setItem(updatedKey, String(remoteUpdated));
+        } catch {
+          // almacenamiento no disponible
+        }
+        skipPushRef.current = true;
+        cloudReadyRef.current = true;
+        setDb(normalizeDb(row.data));
+        setSyncStatus('synced');
+        return;
+      }
+
+      await pushCloud(dbRef.current);
+      cloudReadyRef.current = true;
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, updatedKey, userId, pushCloud]);
+
+  useEffect(() => {
+    if (!ready || !cloudOn || !cloudReadyRef.current) return;
+    if (skipPushRef.current) {
+      skipPushRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void pushCloud(dbRef.current);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [db, ready, cloudOn, pushCloud]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!ready || !client || !userId) return;
+    const channel = client
+      .channel(`league_state:${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'league_state',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const row = payload.new as { data?: unknown; updated_at?: string };
+          if (!row?.data) return;
+          const remoteUpdated = row.updated_at ? Date.parse(row.updated_at) : Date.now();
+          if (remoteUpdated <= lastSyncedRef.current) return;
+          lastSyncedRef.current = remoteUpdated;
+          try {
+            window.localStorage.setItem(updatedKey, String(remoteUpdated));
+          } catch {
+            // almacenamiento no disponible
+          }
+          skipPushRef.current = true;
+          setDb(normalizeDb(row.data));
+          setSyncStatus('synced');
+          setSyncError('');
+        },
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [ready, updatedKey, userId]);
+
+  const syncNow = useCallback(() => {
+    void pushCloud(dbRef.current);
+  }, [pushCloud]);
+
 
   const addPlayer = useCallback((input: PlayerInput) => {
     const player: Player = {
@@ -507,6 +674,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       db,
       ready,
+      syncStatus,
+      syncError,
+      syncNow,
       addPlayer,
       updatePlayer,
       deletePlayer,
@@ -528,6 +698,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [
       db,
       ready,
+      syncStatus,
+      syncError,
+      syncNow,
       addPlayer,
       updatePlayer,
       deletePlayer,

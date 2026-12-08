@@ -3690,6 +3690,225 @@ h4 {
   }
 }
 
+/* --------------------------- Autenticación / lock -------------------------- */
+
+.auth {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 2.75rem);
+  background:
+    radial-gradient(1200px 600px at 15% 0%, rgba(46, 230, 166, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, rgba(90, 169, 255, 0.12), transparent 60%),
+    var(--bg);
+}
+
+.auth__panel {
+  display: none;
+  max-width: 420px;
+}
+
+.auth__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.9rem;
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgba(46, 230, 166, 0.2), rgba(90, 169, 255, 0.16));
+  border: 1px solid rgba(46, 230, 166, 0.3);
+  color: var(--accent);
+}
+
+.auth__title {
+  margin: 0.2rem 0 0.4rem;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+
+.auth__sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.auth__features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1.3rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.auth__features li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth__features svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.auth__card {
+  width: 100%;
+  max-width: 430px;
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+}
+
+.auth__card--lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+.auth__card--lock .auth__logo {
+  margin: 0 auto 0.4rem;
+}
+
+.auth__card--lock .auth__sub {
+  max-width: 38ch;
+}
+
+.auth__card--lock .steps {
+  width: 100%;
+  text-align: left;
+  margin: 0.4rem 0;
+}
+
+.auth__card--lock code,
+.muted-note code {
+  padding: 0.08rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 0.78rem;
+}
+
+.auth__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  margin-bottom: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(5, 15, 11, 0.6);
+}
+
+.auth__tabs button {
+  padding: 0.55rem 0.4rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.auth__tabs button.is-active {
+  background: rgba(46, 230, 166, 0.14);
+  color: var(--accent);
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.auth__error,
+.auth__info {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.auth__error {
+  color: var(--danger);
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+}
+
+.auth__info {
+  color: var(--accent);
+  background: rgba(46, 230, 166, 0.12);
+  border: 1px solid rgba(46, 230, 166, 0.3);
+}
+
+.auth__foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.auth__bio {
+  margin-top: 0.4rem;
+}
+
+.auth__spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(46, 230, 166, 0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.link-inline {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-inline:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (min-width: 900px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: center;
+    justify-items: center;
+    padding-inline: clamp(2rem, 8vw, 7rem);
+  }
+
+  .auth__panel {
+    display: block;
+  }
+
+  .auth__card {
+    justify-self: end;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
