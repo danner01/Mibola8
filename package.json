@@ -1,6 +1,6 @@
 {
   "name": "mibola8",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "MiBola8 - PWA Next.js de billar: estadísticas, torneos y asistente AR de tiros.",
   "engines": {
