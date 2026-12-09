@@ -130,7 +130,17 @@ export default function TournamentsPage() {
 
                   {champion ? (
                     <div className="tournament-card__champion">
-                      <CrownIcon size={16} /> Campeón: <strong>{champion.name}</strong>
+                      {tournament.photo ? (
+                        <img
+                          className="tournament-card__photo"
+                          src={tournament.photo}
+                          alt={`Foto del campeón ${champion.name}`}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <CrownIcon size={16} />
+                      )}
+                      Campeón: <strong>{champion.name}</strong>
                     </div>
                   ) : (
                     <div className="tournament-card__champion tournament-card__champion--pending">

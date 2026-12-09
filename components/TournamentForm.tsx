@@ -2,9 +2,14 @@
 
 import { useMemo, useState, type FormEvent } from 'react';
 import type { Entrant, MatchMode, Player } from '@/lib/types';
+import { useStore } from '@/lib/store';
 import { makePairEntrants, makeSoloEntrants } from '@/lib/tournament';
 import { cx, playerName, shuffle } from '@/lib/utils';
-import { SparklesIcon, TrophyIcon } from './Icons';
+import { PlusIcon, SparklesIcon, TrophyIcon } from './Icons';
+import { PeopleSearch } from './PeopleSearch';
+import { PlayerForm, type PlayerFormValues } from './PlayerForm';
+import { Modal } from './Modal';
+import { useToast } from './Toast';
 import { Avatar, Segmented } from './ui';
 
 export interface TournamentFormValues {
@@ -30,14 +35,26 @@ export function TournamentForm({
   defaultMode?: MatchMode;
   initialIncludeThirdPlace?: boolean;
 }) {
+  const { addPlayer, importProfile } = useStore();
+  const toast = useToast();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [mode, setMode] = useState<MatchMode>(defaultMode);
   const [includeThirdPlace, setIncludeThirdPlace] = useState(initialIncludeThirdPlace);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [manualOpen, setManualOpen] = useState(false);
 
   const minPlayers = mode === '1v1' ? 2 : 4;
+  const importedUserIds = players.filter((p) => p.userId).map((p) => p.userId as string);
+
+  const addManualPlayer = (values: PlayerFormValues) => {
+    const player = addPlayer(values);
+    setSelected((prev) => (prev.includes(player.id) ? prev : [...prev, player.id]));
+    setManualOpen(false);
+    setError('');
+    toast.push(`${values.name} sumado al torneo.`, 'success');
+  };
 
   const entrants = useMemo(
     () =>
@@ -98,6 +115,7 @@ export function TournamentForm({
   };
 
   return (
+    <>
     <form className="form" onSubmit={submit}>
       <div className="form__grid form__grid--2">
         <div className="field">
@@ -200,6 +218,25 @@ export function TournamentForm({
             ? 'Cada jugador entra como participante individual.'
             : 'Se arman parejas en el orden elegido: 1-2, 3-4, 5-6…'}
         </p>
+
+        <details className="inline-panel">
+          <summary>Buscar jugadores registrados o registrar uno manual</summary>
+          <PeopleSearch
+            onImport={importProfile}
+            importedUserIds={importedUserIds}
+            compact
+            showImport
+          />
+          <div className="row row--end">
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => setManualOpen(true)}
+            >
+              <PlusIcon size={15} /> Registrar jugador manual
+            </button>
+          </div>
+        </details>
       </div>
 
       {entrants.length >= 2 ? (
@@ -230,5 +267,18 @@ export function TournamentForm({
         </button>
       </div>
     </form>
+    <Modal
+      open={manualOpen}
+      onClose={() => setManualOpen(false)}
+      title="Registrar jugador"
+      size="sm"
+    >
+      <PlayerForm
+        submitLabel="Sumar al torneo"
+        onSubmit={addManualPlayer}
+        onCancel={() => setManualOpen(false)}
+      />
+    </Modal>
+    </>
   );
 }

@@ -7,12 +7,14 @@ import { cx } from '@/lib/utils';
 import {
   BracketIcon,
   CameraIcon,
+  ChartIcon,
   DownloadIcon,
   HistoryIcon,
   HomeIcon,
   PlusIcon,
   SlidersIcon,
   TrophyIcon,
+  UserPlusIcon,
   UsersIcon,
 } from './Icons';
 
@@ -27,8 +29,10 @@ const SIDEBAR_NAV: NavItem[] = [
   { href: '/', label: 'Inicio', short: 'Inicio', Icon: HomeIcon },
   { href: '/partida', label: 'Nueva partida', short: 'Partida', Icon: PlusIcon },
   { href: '/ranking', label: 'Ranking', short: 'Ranking', Icon: TrophyIcon },
+  { href: '/estadisticas', label: 'Estadísticas', short: 'Stats', Icon: ChartIcon },
   { href: '/torneos', label: 'Torneos', short: 'Torneos', Icon: BracketIcon },
   { href: '/jugadores', label: 'Jugadores', short: 'Jugadores', Icon: UsersIcon },
+  { href: '/amigos', label: 'Amigos', short: 'Amigos', Icon: UserPlusIcon },
   { href: '/historial', label: 'Historial', short: 'Historial', Icon: HistoryIcon },
   { href: '/ar', label: 'Cámara AR', short: 'AR', Icon: CameraIcon },
   { href: '/ajustes', label: 'Ajustes', short: 'Ajustes', Icon: SlidersIcon },
@@ -39,6 +43,7 @@ const MOBILE_NAV: NavItem[] = [
   { href: '/ranking', label: 'Ranking', short: 'Ranking', Icon: TrophyIcon },
   { href: '/partida', label: 'Nueva partida', short: 'Partida', Icon: PlusIcon },
   { href: '/torneos', label: 'Torneos', short: 'Torneos', Icon: BracketIcon },
+  { href: '/amigos', label: 'Amigos', short: 'Amigos', Icon: UserPlusIcon },
   { href: '/ar', label: 'Cámara AR', short: 'AR', Icon: CameraIcon },
 ];
 
@@ -136,6 +141,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="topbar__actions">
             <Link href="/jugadores" className="iconbtn" aria-label="Jugadores">
               <UsersIcon size={20} />
+            </Link>
+            <Link href="/estadisticas" className="iconbtn" aria-label="Estadísticas">
+              <ChartIcon size={20} />
+            </Link>
+            <Link href="/amigos" className="iconbtn" aria-label="Amigos">
+              <UserPlusIcon size={20} />
             </Link>
             <Link href="/historial" className="iconbtn" aria-label="Historial">
               <HistoryIcon size={20} />

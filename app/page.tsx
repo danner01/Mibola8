@@ -8,6 +8,7 @@ import {
   ArrowRightIcon,
   BracketIcon,
   CameraIcon,
+  ChartIcon,
   CircleDotIcon,
   CrownIcon,
   FlameIcon,
@@ -261,7 +262,7 @@ export default function DashboardPage() {
 
       <section>
         <SectionHead title="Atajos" subtitle="Todo a un toque" />
-        <div className="grid grid--3">
+        <div className="grid grid--auto">
           <Link href="/jugadores" className="quick card">
             <span className="quick__icon" style={{ color: '#5aa9ff' }}>
               <UsersIcon size={24} />
@@ -276,6 +277,14 @@ export default function DashboardPage() {
             </span>
             <span className="quick__title">Torneos</span>
             <span className="quick__text">Llaves y campeones.</span>
+            <ArrowRightIcon size={18} className="quick__arrow" />
+          </Link>
+          <Link href="/estadisticas" className="quick card">
+            <span className="quick__icon" style={{ color: '#b98bff' }}>
+              <ChartIcon size={24} />
+            </span>
+            <span className="quick__title">Estadísticas</span>
+            <span className="quick__text">Récords, parejas y actividad.</span>
             <ArrowRightIcon size={18} className="quick__arrow" />
           </Link>
           <Link href="/ar" className="quick card">

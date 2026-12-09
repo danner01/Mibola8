@@ -34,3 +34,6 @@ npm-install.err
 .DS_Store
 Thumbs.db
 *.pem
+
+.vercel
+.env*

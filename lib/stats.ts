@@ -231,3 +231,146 @@ export function bestPlayerIds(stats: Record<string, PlayerStats>, limit = 3): st
     .slice(0, limit)
     .map((s) => s.playerId);
 }
+
+export function matchMargin(match: Match): number {
+  return Math.abs(match.scoreA - match.scoreB);
+}
+
+export interface PairRecord {
+  key: string;
+  playerIds: [string, string];
+  played: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+}
+
+export function pairRecords(matches: Match[], minPlayed = 1): PairRecord[] {
+  const map = new Map<string, PairRecord>();
+
+  for (const match of matches) {
+    if (match.mode !== '2v2') continue;
+    const teams = [
+      { ids: match.teamA.playerIds, won: match.winner === 'A' },
+      { ids: match.teamB.playerIds, won: match.winner === 'B' },
+    ];
+    for (const team of teams) {
+      if (team.ids.length !== 2) continue;
+      const playerIds = [...team.ids].sort() as [string, string];
+      const key = playerIds.join('|');
+      const current =
+        map.get(key) ??
+        ({ key, playerIds, played: 0, wins: 0, losses: 0, winRate: 0 } satisfies PairRecord);
+      current.played += 1;
+      if (team.won) current.wins += 1;
+      else current.losses += 1;
+      map.set(key, current);
+    }
+  }
+
+  return [...map.values()]
+    .map((record) => ({ ...record, winRate: pct(record.wins, record.played) }))
+    .filter((record) => record.played >= minPlayed)
+    .sort((a, b) => b.winRate - a.winRate || b.played - a.played || b.wins - a.wins);
+}
+
+export interface LocationRecord {
+  location: string;
+  count: number;
+}
+
+export function topLocations(matches: Match[], limit = 6): LocationRecord[] {
+  const map = new Map<string, LocationRecord>();
+
+  for (const match of matches) {
+    const raw = match.location?.trim();
+    if (!raw) continue;
+    const key = raw.toLocaleLowerCase('es');
+    const current = map.get(key) ?? { location: raw, count: 0 };
+    current.count += 1;
+    map.set(key, current);
+  }
+
+  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+}
+
+export interface MonthActivity {
+  key: string;
+  label: string;
+  matches: number;
+}
+
+export function activityByMonth(matches: Match[], months = 6): MonthActivity[] {
+  const now = new Date();
+  const buckets: MonthActivity[] = [];
+  const index = new Map<string, MonthActivity>();
+
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${date.getFullYear()}-${date.getMonth()}`;
+    const rawLabel = date.toLocaleDateString('es', { month: 'short' });
+    const bucket: MonthActivity = {
+      key,
+      label: rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1),
+      matches: 0,
+    };
+    buckets.push(bucket);
+    index.set(key, bucket);
+  }
+
+  for (const match of matches) {
+    const date = new Date(match.date);
+    const bucket = index.get(`${date.getFullYear()}-${date.getMonth()}`);
+    if (bucket) bucket.matches += 1;
+  }
+
+  return buckets;
+}
+
+export interface ChampionRecord {
+  key: string;
+  playerIds: string[];
+  titles: number;
+}
+
+export function championTitles(tournaments: Db['tournaments']): ChampionRecord[] {
+  const map = new Map<string, ChampionRecord>();
+
+  for (const tournament of tournaments) {
+    if (!tournament.championId) continue;
+    const entrant = tournament.entrants.find((e) => e.id === tournament.championId);
+    if (!entrant) continue;
+    const playerIds = [...entrant.playerIds].sort();
+    const key = playerIds.join('|');
+    const current = map.get(key) ?? { key, playerIds, titles: 0 };
+    current.titles += 1;
+    map.set(key, current);
+  }
+
+  return [...map.values()].sort((a, b) => b.titles - a.titles);
+}
+
+export function biggestWin(matches: Match[]): Match | null {
+  return (
+    matches.reduce<Match | null>(
+      (best, match) => (!best || matchMargin(match) > matchMargin(best) ? match : best),
+      null,
+    ) ?? null
+  );
+}
+
+export function highestScoringMatch(matches: Match[]): Match | null {
+  return (
+    matches.reduce<Match | null>(
+      (best, match) =>
+        !best || match.scoreA + match.scoreB > best.scoreA + best.scoreB ? match : best,
+      null,
+    ) ?? null
+  );
+}
+
+export function averagePointsPerMatch(matches: Match[]): number {
+  if (!matches.length) return 0;
+  const total = matches.reduce((acc, match) => acc + match.scoreA + match.scoreB, 0);
+  return Math.round((total / matches.length) * 10) / 10;
+}

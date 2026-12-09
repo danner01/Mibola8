@@ -157,8 +157,9 @@ export function buildDemoDb(): Db {
   }
 
   return {
-    version: 1,
+    version: 2,
     players,
+    pairs: [],
     matches: [...matches, ...tournamentMatches],
     tournaments: [tournament],
     settings: { defaultTarget: 5, defaultMode: '1v1', includeThirdPlace: true },

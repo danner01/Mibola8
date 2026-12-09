@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { AVATAR_IMAGE_OPTIONS, fileToDataUrl } from '@/lib/images';
 import type { Player } from '@/lib/types';
 import { AVATAR_COLORS, AVATAR_EMOJIS } from '@/lib/types';
 import { cx } from '@/lib/utils';
@@ -11,6 +12,7 @@ export interface PlayerFormValues {
   nickname: string;
   emoji: string;
   color: string;
+  photo?: string;
 }
 
 export function PlayerForm({
@@ -28,7 +30,23 @@ export function PlayerForm({
   const [nickname, setNickname] = useState(initial?.nickname ?? '');
   const [emoji, setEmoji] = useState(initial?.emoji ?? AVATAR_EMOJIS[0]);
   const [color, setColor] = useState(initial?.color ?? AVATAR_COLORS[0]);
+  const [photo, setPhoto] = useState(initial?.photo ?? '');
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [error, setError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    setError('');
+    try {
+      setPhoto(await fileToDataUrl(file, AVATAR_IMAGE_OPTIONS));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo procesar la foto.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -37,13 +55,19 @@ export function PlayerForm({
       setError('Poné un nombre para el jugador.');
       return;
     }
-    onSubmit({ name: trimmed, nickname: nickname.trim(), emoji, color });
+    onSubmit({ name: trimmed, nickname: nickname.trim(), emoji, color, photo: photo || undefined });
   };
 
   return (
     <form className="form" onSubmit={submit}>
       <div className="form__preview">
-        <Avatar emoji={emoji} color={color} name={name || 'Jugador'} size="lg" />
+        <Avatar
+          emoji={emoji}
+          color={color}
+          photo={photo || undefined}
+          name={name || 'Jugador'}
+          size="lg"
+        />
         <div>
           <div className="form__preview-name">{name.trim() || 'Nuevo jugador'}</div>
           <div className="form__preview-nick">
@@ -82,6 +106,51 @@ export function PlayerForm({
           placeholder="Ej. El Tiburón"
           maxLength={24}
         />
+      </div>
+
+      <div className="field">
+        <span className="field__label">
+          Foto de perfil <span className="field__optional">(opcional)</span>
+        </span>
+        <div className="photo-upload">
+          <Avatar
+            emoji={emoji}
+            color={color}
+            photo={photo || undefined}
+            name={name || 'Jugador'}
+            size="md"
+          />
+          <div className="photo-upload__actions">
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => fileRef.current?.click()}
+              disabled={photoBusy}
+            >
+              {photoBusy ? 'Procesando…' : photo ? 'Cambiar foto' : 'Subir foto'}
+            </button>
+            {photo ? (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setPhoto('')}
+              >
+                Quitar
+              </button>
+            ) : null}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="photo-input"
+            onChange={(e) => {
+              void pickPhoto(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <p className="form__hint">Se recorta y comprime automáticamente para ahorrar espacio.</p>
       </div>
 
       <div className="field">

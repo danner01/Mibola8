@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import type { Match, Player } from '@/lib/types';
 import { cx, formatDateTime, teamLabel } from '@/lib/utils';
 import { TrashIcon } from './Icons';
+import { Modal } from './Modal';
 import { Avatar } from './ui';
 
 function TeamSide({
@@ -51,6 +53,7 @@ export function MatchCard({
   const bPlayers = match.teamB.playerIds
     .map((id) => players.find((p) => p.id === id))
     .filter((p): p is Player => !!p);
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   return (
     <article className="matchcard">
@@ -87,7 +90,28 @@ export function MatchCard({
           won={match.winner === 'B'}
         />
       </div>
+      {match.photo ? (
+        <button
+          type="button"
+          className="matchcard__photo"
+          onClick={() => setPhotoOpen(true)}
+          aria-label="Ver foto de la mesa"
+        >
+          <img src={match.photo} alt="Foto de la mesa" loading="lazy" />
+        </button>
+      ) : null}
       {match.notes ? <p className="matchcard__notes">{match.notes}</p> : null}
+
+      <Modal
+        open={photoOpen}
+        onClose={() => setPhotoOpen(false)}
+        title="Foto de la mesa"
+        size="md"
+      >
+        {match.photo ? (
+          <img className="photo-full" src={match.photo} alt="Foto de la mesa" />
+        ) : null}
+      </Modal>
     </article>
   );
 }

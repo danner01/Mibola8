@@ -15,6 +15,7 @@ import type {
   Entrant,
   Match,
   MatchMode,
+  Pair,
   Player,
   Settings,
   Tournament,
@@ -49,6 +50,16 @@ interface PlayerInput {
   nickname?: string;
   emoji: string;
   color: string;
+  photo?: string;
+  userId?: string;
+}
+
+export interface ImportProfileInput {
+  id: string;
+  display_name: string;
+  nickname?: string | null;
+  emoji?: string | null;
+  color?: string | null;
 }
 
 interface StoreContextValue {
@@ -58,8 +69,12 @@ interface StoreContextValue {
   syncError: string;
   syncNow: () => void;
   addPlayer: (input: PlayerInput) => Player;
+  importProfile: (profile: ImportProfileInput) => Player;
   updatePlayer: (id: string, patch: Partial<PlayerInput>) => void;
   deletePlayer: (id: string) => MutationResult;
+  addPair: (input: { name?: string; playerIds: string[] }) => Pair | null;
+  updatePair: (id: string, patch: { name?: string }) => void;
+  deletePair: (id: string) => void;
   addMatch: (input: Omit<Match, 'id'>) => Match;
   deleteMatch: (id: string) => MutationResult;
   addTournament: (input: {
@@ -71,7 +86,7 @@ interface StoreContextValue {
   }) => Tournament;
   updateTournament: (
     id: string,
-    patch: { name?: string; location?: string },
+    patch: { name?: string; location?: string; photo?: string },
   ) => MutationResult;
   recordTournamentResult: (
     tournamentId: string,
@@ -335,16 +350,66 @@ export function StoreProvider({
 
 
   const addPlayer = useCallback((input: PlayerInput) => {
+    if (input.userId) {
+      const existing = dbRef.current.players.find((p) => p.userId === input.userId);
+      if (existing) return existing;
+    }
     const player: Player = {
       id: uid('p'),
       name: input.name.trim() || 'Jugador',
       nickname: input.nickname?.trim() || undefined,
       emoji: input.emoji || '🎱',
       color: input.color || '#2ee6a6',
+      photo: input.photo || undefined,
       createdAt: Date.now(),
+      userId: input.userId,
     };
     setDb((prev) => ({ ...prev, players: [...prev.players, player] }));
     return player;
+  }, []);
+
+  const importProfile = useCallback((profile: ImportProfileInput) => {
+    const existing = dbRef.current.players.find((p) => p.userId === profile.id);
+    if (existing) return existing;
+    const player: Player = {
+      id: uid('p'),
+      name: profile.display_name.trim() || 'Jugador',
+      nickname: profile.nickname?.trim() || undefined,
+      emoji: profile.emoji || '🎱',
+      color: profile.color || '#2ee6a6',
+      createdAt: Date.now(),
+      userId: profile.id,
+    };
+    setDb((prev) => ({ ...prev, players: [...prev.players, player] }));
+    return player;
+  }, []);
+
+  const addPair = useCallback((input: { name?: string; playerIds: string[] }): Pair | null => {
+    const [a, b] = input.playerIds;
+    if (!a || !b || a === b) return null;
+    const pair: Pair = {
+      id: uid('pr'),
+      name: input.name?.trim() || undefined,
+      playerIds: [a, b],
+      createdAt: Date.now(),
+    };
+    setDb((prev) => ({ ...prev, pairs: [...prev.pairs, pair] }));
+    return pair;
+  }, []);
+
+  const updatePair = useCallback((id: string, patch: { name?: string }) => {
+    setDb((prev) => ({
+      ...prev,
+      pairs: prev.pairs.map((pair) =>
+        pair.id === id
+          ? { ...pair, name: patch.name !== undefined ? patch.name.trim() || undefined : pair.name }
+          : pair,
+      ),
+    }));
+  }, []);
+
+  const deletePair = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, pairs: prev.pairs.filter((pair) => pair.id !== id) }));
   }, []);
 
   const updatePlayer = useCallback((id: string, patch: Partial<PlayerInput>) => {
@@ -378,7 +443,11 @@ export function StoreProvider({
           reason: 'Tiene partidas o torneos registrados. No se puede eliminar.',
         };
       }
-      setDb((prev) => ({ ...prev, players: prev.players.filter((p) => p.id !== id) }));
+      setDb((prev) => ({
+        ...prev,
+        players: prev.players.filter((p) => p.id !== id),
+        pairs: prev.pairs.filter((pair) => !pair.playerIds.includes(id)),
+      }));
       return { ok: true };
     },
     [db.matches, db.tournaments],
@@ -422,7 +491,7 @@ export function StoreProvider({
   );
 
   const updateTournament = useCallback(
-    (id: string, patch: { name?: string; location?: string }): MutationResult => {
+    (id: string, patch: { name?: string; location?: string; photo?: string }): MutationResult => {
       const exists = db.tournaments.some((t) => t.id === id);
       if (!exists) return { ok: false, reason: 'Torneo no encontrado.' };
       setDb((prev) => ({
@@ -436,6 +505,7 @@ export function StoreProvider({
                   patch.location !== undefined
                     ? patch.location.trim() || undefined
                     : t.location,
+                photo: patch.photo !== undefined ? patch.photo || undefined : t.photo,
               }
             : t,
         ),
@@ -678,8 +748,12 @@ export function StoreProvider({
       syncError,
       syncNow,
       addPlayer,
+      importProfile,
       updatePlayer,
       deletePlayer,
+      addPair,
+      updatePair,
+      deletePair,
       addMatch,
       deleteMatch,
       addTournament,
@@ -702,8 +776,12 @@ export function StoreProvider({
       syncError,
       syncNow,
       addPlayer,
+      importProfile,
       updatePlayer,
       deletePlayer,
+      addPair,
+      updatePair,
+      deletePair,
       addMatch,
       deleteMatch,
       addTournament,

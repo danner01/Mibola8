@@ -8,6 +8,15 @@ export interface Player {
   nickname?: string;
   emoji: string;
   color: string;
+  photo?: string;
+  createdAt: number;
+  userId?: string;
+}
+
+export interface Pair {
+  id: string;
+  name?: string;
+  playerIds: [string, string];
   createdAt: number;
 }
 
@@ -27,6 +36,7 @@ export interface Match {
   date: number;
   location?: string;
   notes?: string;
+  photo?: string;
   tournamentId?: string;
 }
 
@@ -64,6 +74,7 @@ export interface Tournament {
   rounds: TournamentRound[];
   thirdPlace?: BracketMatch | null;
   championId: string | null;
+  photo?: string;
 }
 
 export interface Settings {
@@ -75,13 +86,14 @@ export interface Settings {
 export interface Db {
   version: number;
   players: Player[];
+  pairs: Pair[];
   matches: Match[];
   tournaments: Tournament[];
   settings: Settings;
 }
 
 export const STORAGE_KEY = 'mibola8:v1';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const DEFAULT_SETTINGS: Settings = {
   defaultTarget: 5,
@@ -137,6 +149,7 @@ export function emptyDb(): Db {
   return {
     version: DB_VERSION,
     players: [],
+    pairs: [],
     matches: [],
     tournaments: [],
     settings: { ...DEFAULT_SETTINGS },
@@ -157,26 +170,58 @@ export function normalizeDb(input: unknown): Db {
         nickname: p.nickname ? String(p.nickname) : undefined,
         emoji: p.emoji || '🎱',
         color: p.color || '#2ee6a6',
+        photo: typeof p.photo === 'string' && p.photo ? p.photo : undefined,
+        createdAt: Number(p.createdAt) || Date.now(),
+        userId: p.userId ? String(p.userId) : undefined,
+      }));
+  }
+
+  if (Array.isArray(raw.pairs)) {
+    base.pairs = raw.pairs
+      .filter(
+        (p): p is Pair =>
+          !!p &&
+          typeof p === 'object' &&
+          typeof (p as Pair).id === 'string' &&
+          Array.isArray((p as Pair).playerIds) &&
+          (p as Pair).playerIds.length === 2 &&
+          (p as Pair).playerIds.every((id) => typeof id === 'string') &&
+          (p as Pair).playerIds[0] !== (p as Pair).playerIds[1],
+      )
+      .map((p) => ({
+        id: p.id,
+        name: p.name ? String(p.name) : undefined,
+        playerIds: [p.playerIds[0], p.playerIds[1]],
         createdAt: Number(p.createdAt) || Date.now(),
       }));
   }
 
   if (Array.isArray(raw.matches)) {
-    base.matches = raw.matches.filter(
-      (m): m is Match =>
-        !!m &&
-        typeof m === 'object' &&
-        typeof (m as Match).id === 'string' &&
-        !!(m as Match).teamA &&
-        !!(m as Match).teamB,
-    );
+    base.matches = raw.matches
+      .filter(
+        (m): m is Match =>
+          !!m &&
+          typeof m === 'object' &&
+          typeof (m as Match).id === 'string' &&
+          !!(m as Match).teamA &&
+          !!(m as Match).teamB,
+      )
+      .map((m) => ({
+        ...m,
+        photo: typeof m.photo === 'string' && m.photo ? m.photo : undefined,
+      }));
   }
 
   if (Array.isArray(raw.tournaments)) {
-    base.tournaments = raw.tournaments.filter(
-      (t): t is Tournament =>
-        !!t && typeof t === 'object' && typeof (t as Tournament).id === 'string' && Array.isArray((t as Tournament).rounds),
-    );
+    base.tournaments = raw.tournaments
+      .filter(
+        (t): t is Tournament =>
+          !!t && typeof t === 'object' && typeof (t as Tournament).id === 'string' && Array.isArray((t as Tournament).rounds),
+      )
+      .map((t) => ({
+        ...t,
+        photo: typeof t.photo === 'string' && t.photo ? t.photo : undefined,
+      }));
   }
 
   if (raw.settings && typeof raw.settings === 'object') {

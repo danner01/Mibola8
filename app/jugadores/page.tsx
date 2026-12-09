@@ -11,6 +11,7 @@ import {
   UsersIcon,
 } from '@/components/Icons';
 import { Modal } from '@/components/Modal';
+import { PeopleSearch } from '@/components/PeopleSearch';
 import { PlayerForm, type PlayerFormValues } from '@/components/PlayerForm';
 import { useToast } from '@/components/Toast';
 import { Avatar, EmptyState, PageSkeleton, SectionHead } from '@/components/ui';
@@ -20,7 +21,7 @@ import type { Player } from '@/lib/types';
 import { formatDate, playerName } from '@/lib/utils';
 
 export default function PlayersPage() {
-  const { db, ready, addPlayer, updatePlayer, deletePlayer, loadDemo } = useStore();
+  const { db, ready, addPlayer, importProfile, updatePlayer, deletePlayer, loadDemo } = useStore();
   const toast = useToast();
 
   const [search, setSearch] = useState('');
@@ -32,6 +33,7 @@ export default function PlayersPage() {
     () => computeStats(db.players.map((p) => p.id), db.matches),
     [db.players, db.matches],
   );
+  const importedUserIds = db.players.filter((p) => p.userId).map((p) => p.userId as string);
 
   if (!ready) return <PageSkeleton />;
 
@@ -88,6 +90,14 @@ export default function PlayersPage() {
           <PlusIcon size={18} /> Nuevo jugador
         </button>
       </header>
+
+      <details className="inline-panel">
+        <summary>Buscar jugadores registrados en la app</summary>
+        <p className="muted small">
+          Encontrá a otros usuarios de MiBola8 y sumalos a tu plantel sin cargar los datos a mano.
+        </p>
+        <PeopleSearch onImport={importProfile} importedUserIds={importedUserIds} compact />
+      </details>
 
       {db.players.length > 0 ? (
         <div className="filters">
@@ -159,6 +169,9 @@ export default function PlayersPage() {
                         <span className="playercard__nick">“{player.nickname}”</span>
                       ) : null}
                       <span className="playercard__since">Desde {formatDate(player.createdAt)}</span>
+                      {player.userId ? (
+                        <span className="chip chip--accent">En la app</span>
+                      ) : null}
                     </div>
                     <div className="playercard__actions">
                       <button

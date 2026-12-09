@@ -13,6 +13,7 @@ export function Avatar({
   emoji,
   color,
   name,
+  photo,
   size = 'md',
   className,
 }: {
@@ -20,11 +21,13 @@ export function Avatar({
   emoji?: string;
   color?: string;
   name?: string;
+  photo?: string;
   size?: AvatarSize;
   className?: string;
 }) {
   const finalEmoji = emoji ?? player?.emoji ?? '🎱';
   const finalColor = color ?? player?.color ?? '#2ee6a6';
+  const finalPhoto = photo ?? player?.photo;
   const label = name ?? player?.name ?? 'Jugador';
   return (
     <span
@@ -39,7 +42,11 @@ export function Avatar({
         } as CSSProperties
       }
     >
-      <span className="avatar__emoji">{finalEmoji}</span>
+      {finalPhoto ? (
+        <img className="avatar__photo" src={finalPhoto} alt="" loading="lazy" />
+      ) : (
+        <span className="avatar__emoji">{finalEmoji}</span>
+      )}
     </span>
   );
 }

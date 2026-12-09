@@ -11,6 +11,8 @@ import {
   ZapIcon,
 } from '@/components/Icons';
 import { TeamBuilder } from '@/components/TeamBuilder';
+import { PeopleSearch } from '@/components/PeopleSearch';
+import { PhotoPicker } from '@/components/PhotoPicker';
 import { useToast } from '@/components/Toast';
 import { Avatar, EmptyState, PageSkeleton, Segmented, Stepper } from '@/components/ui';
 import { useStore } from '@/lib/store';
@@ -18,7 +20,7 @@ import type { MatchMode } from '@/lib/types';
 import { toDatetimeLocal, playerName } from '@/lib/utils';
 
 export default function NewMatchPage() {
-  const { db, ready, addMatch } = useStore();
+  const { db, ready, addMatch, importProfile } = useStore();
   const toast = useToast();
   const router = useRouter();
 
@@ -30,6 +32,7 @@ export default function NewMatchPage() {
   const [date, setDate] = useState<number | null>(null);
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
+  const [photo, setPhoto] = useState('');
   const [error, setError] = useState('');
   const initialized = useRef(false);
 
@@ -60,6 +63,23 @@ export default function NewMatchPage() {
   if (!ready) return <PageSkeleton />;
 
   const playerById = (id: string) => db.players.find((p) => p.id === id);
+  const importedUserIds = db.players.filter((p) => p.userId).map((p) => p.userId as string);
+
+  const applyPair = (ids: [string, string], side: 'A' | 'B') => {
+    if (mode !== '2v2') return;
+    if (!ids.every((id) => playerById(id))) {
+      toast.push('Esa pareja tiene jugadores que ya no están en tu plantel.', 'error');
+      return;
+    }
+    if (side === 'A') {
+      setTeamA(ids);
+      setTeamB((current) => current.filter((id) => !ids.includes(id)));
+    } else {
+      setTeamB(ids);
+      setTeamA((current) => current.filter((id) => !ids.includes(id)));
+    }
+    setError('');
+  };
 
   const submit = () => {
     if (teamA.length !== teamSize || teamB.length !== teamSize) {
@@ -81,6 +101,7 @@ export default function NewMatchPage() {
       date: date ?? Date.now(),
       location: location.trim() || undefined,
       notes: notes.trim() || undefined,
+      photo: photo || undefined,
     });
     toast.push('Partido registrado. ¡Actualizado el ranking!');
     router.push('/historial');
@@ -121,6 +142,43 @@ export default function NewMatchPage() {
             </div>
           ) : null}
 
+          {mode === '2v2' && db.pairs.length > 0 ? (
+            <div className="pairpicks">
+              <span className="field__label">Parejas guardadas</span>
+              {db.pairs.map((pair) => {
+                const first = playerById(pair.playerIds[0]);
+                const second = playerById(pair.playerIds[1]);
+                if (!first || !second) return null;
+                return (
+                  <div key={pair.id} className="pairpick">
+                    <span className="pairpick__name">
+                      {pair.name || `${first.name} + ${second.name}`}
+                    </span>
+                    <span className="pairpick__players muted small">
+                      {first.name} · {second.name}
+                    </span>
+                    <div className="pairpick__actions">
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => applyPair(pair.playerIds, 'A')}
+                      >
+                        A
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => applyPair(pair.playerIds, 'B')}
+                      >
+                        B
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
           <div className="teamgrid">
             <TeamBuilder
               label="Equipo A"
@@ -143,6 +201,19 @@ export default function NewMatchPage() {
               onChange={setTeamB}
             />
           </div>
+
+          <details className="inline-panel">
+            <summary>Buscar jugadores registrados en la app</summary>
+            <p className="muted small">
+              Si tu rival o compañero ya usa MiBola8, importalo con un toque y elegilo abajo.
+            </p>
+            <PeopleSearch
+              onImport={importProfile}
+              importedUserIds={importedUserIds}
+              compact
+              showImport
+            />
+          </details>
 
           <div className="score-row">
             <div className="score-side">
@@ -206,6 +277,18 @@ export default function NewMatchPage() {
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Final de la noche, mesa 4…"
               maxLength={140}
+            />
+          </div>
+
+          <div className="field">
+            <span className="field__label">
+              Foto de la mesa <span className="field__optional">(opcional)</span>
+            </span>
+            <PhotoPicker
+              value={photo}
+              onChange={setPhoto}
+              label="Subir foto de la mesa"
+              hint="La foto queda guardada junto al resultado."
             />
           </div>
 

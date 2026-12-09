@@ -40,6 +40,35 @@ export function UsersIcon(p: IconProps) {
   );
 }
 
+export function UserPlusIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="8.5" cy="7" r="4" />
+      <path d="M19 8v6" />
+      <path d="M22 11h-6" />
+    </svg>
+  );
+}
+
+export function UserCheckIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="8.5" cy="7" r="4" />
+      <path d="m17 11 2 2 4-4" />
+    </svg>
+  );
+}
+
+export function HeartIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+    </svg>
+  );
+}
+
 export function PlusIcon(p: IconProps) {
   return (
     <svg {...base(p)}>
@@ -407,6 +436,18 @@ export function LogOutIcon(p: IconProps) {
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <path d="m16 17 5-5-5-5" />
       <path d="M21 12H9" />
+    </svg>
+  );
+}
+
+export function ChartIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M4 20V4" />
+      <path d="M4 20h16" />
+      <rect x="7" y="12" width="3" height="6" rx="1" />
+      <rect x="12" y="8" width="3" height="10" rx="1" />
+      <rect x="17" y="4" width="3" height="14" rx="1" />
     </svg>
   );
 }

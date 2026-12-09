@@ -16,6 +16,7 @@ import {
   UsersIcon,
 } from '@/components/Icons';
 import { Modal } from '@/components/Modal';
+import { PhotoPicker } from '@/components/PhotoPicker';
 import { useToast } from '@/components/Toast';
 import {
   Avatar,
@@ -199,6 +200,11 @@ export default function TournamentDetailPage() {
 
   const playerById = (pid: string) => db.players.find((p) => p.id === pid);
 
+  const saveChampionPhoto = (photo: string) => {
+    const result = updateTournament(tournament.id, { photo });
+    if (!result.ok) toast.push(result.reason ?? 'No se pudo guardar la foto.', 'error');
+  };
+
   return (
     <div className="stack-lg">
       <header className="page-head">
@@ -270,6 +276,15 @@ export default function TournamentDetailPage() {
                 ) : null;
               })}
             </div>
+          </div>
+          <div className="champion__media">
+            <span className="champion__media-label">Foto del ganador</span>
+            <PhotoPicker
+              value={tournament.photo ?? ''}
+              onChange={saveChampionPhoto}
+              label="Subir foto del ganador"
+              hint="Queda guardada junto al campeón."
+            />
           </div>
         </div>
       ) : null}

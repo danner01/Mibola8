@@ -8,10 +8,12 @@ desbloqueo con huella/Face ID en el móvil.
 
 - **Cuentas**: registro e inicio de sesión con email y contraseña (Supabase Auth).
 - **Huella / Face ID**: bloqueo local de la PWA con WebAuthn para abrir en el móvil.
-- **Partidas**: registro 1v1 / 2v2 con puntaje, lugar y notas; validación de empates.
+- **Partidas**: registro 1v1 / 2v2 con puntaje, lugar, notas y foto de la mesa; validación de empates.
 - **Ranking**: ELO, efectividad, forma reciente, racha actual, filtros por periodo y cara a cara.
-- **Torneos**: llaves eliminatorias, pases libres, edición/anulación de resultados y partido por el tercer puesto.
-- **Jugadores**: perfiles con avatar, apodo, color y estadísticas.
+- **Torneos**: llaves eliminatorias, pases libres, edición/anulación de resultados, partido por el tercer puesto y foto del ganador.
+- **Jugadores**: perfiles con avatar, foto de perfil, apodo, color y estadísticas.
+- **Estadísticas**: rendimiento por jugador, parejas 2v2, récords, actividad mensual, lugares y salón de campeones.
+- **Amigos y parejas**: buscador de jugadores registrados, solicitudes de amistad, importación al plantel y parejas frecuentes guardadas para 2v2.
 - **Historial**: filtros, copia de seguridad JSON e importación.
 - **Ajustes**: puntaje objetivo, modalidad, cuenta, seguridad y datos.
 - **Cámara AR**: punto fantasma, tangente de salida, dificultad y detección de bolas (local).
@@ -41,6 +43,8 @@ login, configurá Supabase como se explica abajo.
 
 1. Creá un proyecto gratis en [supabase.com](https://supabase.com).
 2. En **SQL Editor**, ejecutá el contenido de [`supabase/schema.sql`](supabase/schema.sql).
+   Incluye la liga por usuario y las tablas sociales (`profiles`, `friendships`,
+   `partners`) con sus políticas RLS y el perfil automático al registrarse.
 3. En **Authentication → Providers**, dejá **Email** habilitado.
 4. Para desarrollo, en **Authentication → Settings** podés desactivar **Confirm email**
    (así el registro inicia sesión al instante).
@@ -77,6 +81,8 @@ defecto.
 
 Cada usuario guarda su liga en Supabase y mantiene una copia local en el navegador para
 funcionar offline. Usá **Ajustes → Exportar** para descargar una copia de seguridad y
-**Exportar/Importar** en Historial para migrar entre dispositivos.
+**Exportar/Importar** en Historial para migrar entre dispositivos. Las fotos de perfil, de
+mesa y del campeón se comprimen en el navegador y viajan dentro del JSON de la liga, así que
+conviene usar imágenes livianas.
 
 
